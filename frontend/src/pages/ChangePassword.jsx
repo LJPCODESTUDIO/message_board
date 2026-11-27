@@ -51,7 +51,7 @@ return (
     </div>
 
     <button type="submit">Update Password</button>
-    <Link to="/profile" className="btn">Cancel</Link>
+    <Link to="/account" className="btn">Cancel</Link>
     </form>
     {Message && <p>{Message}</p>}
     {Error && <p>{Error}</p>}

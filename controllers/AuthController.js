@@ -203,6 +203,7 @@ module.exports.AuthorizeAndBlock = async (req, res, next) => {
         }
 
         res.CurrUser = await User.findById(Decoded.id);
+        req.CurrUser = await User.findById(Decoded.id); // needed for the ChangePassword controller, as it's a request and res won't work. Deleting it before broke it.
 
         if (!res.CurrUser) {
             return res.status(401).json({
