@@ -1,5 +1,6 @@
 const Comment = require('../models/Comment');
 const Post = require('../models/Post');
+const Notification = require('../models/Notification');
 const Mongoose = require('mongoose');
 
 // Utility Methods
@@ -49,7 +50,7 @@ module.exports.GetComments = async (req, res) => {
 // POST a new comment
 module.exports.CreateComment = async (req, res) => {
     try {
-        const FoundParent = (req.body.IsParentPost) ? 
+        const FoundParent = (req.body.IsParentPost) ?
         await Post.findById(req.params.Id) : await Comment.findById(req.params.Id);
 
         if (!FoundParent) {
@@ -64,6 +65,26 @@ module.exports.CreateComment = async (req, res) => {
             Poster: res.CurrUser._id,
             IsParentPost: req.body.IsParentPost
         });
+
+        // Notify the original poster
+        if (
+            req.body.IsParentPost &&
+            FoundParent.Poster &&
+            !FoundParent.Poster.equals(res.CurrUser._id)
+        ) {
+            try {
+                await Notification.create({
+                    Recipient: FoundParent.Poster,
+                    Sender: res.CurrUser._id,
+                    Post: FoundParent._id,
+                    Message: `${res.CurrUser.Username || 'Anonymous'} commented on your post.`,
+                    IsRead: false
+                });
+            }
+            catch (NotificationError) {
+                console.error('Notification error:', NotificationError);
+            }
+        }
 
         res.status(201).json(NewComment);
     }
