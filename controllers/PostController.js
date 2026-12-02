@@ -115,7 +115,7 @@ module.exports.UpdatePost = async (req, res) => {
       return res.status(404).json({ message: 'Post does not exist' });
     }
 
-    if (!Id.equals(PostToUpdate.Poster._id)) {
+    if (!res.CurrUser._id.equals(PostToUpdate.Poster._id)) {
       return res.status(401).json({ message: 'Only the original poster can edit a post' });
     }
     
