@@ -97,7 +97,7 @@ module.exports.Logout = async (req, res, next) => {
 module.exports.ChangePassword = async (req, res, next) => {
     try {
         const { OldPassword, NewPassword } = req.body;
-        const FindUser = await User.findOne({ _id: res.CurrUser._id })
+        const FindUser = await User.findOne({ _id: req.CurrUser._id }) // has to be req for the password to change.. it's a request, not a response.
         if (!OldPassword || !NewPassword) {
             return res.status(400).json({ msg: "Please enter both your new and old passwords."})
         }
@@ -109,7 +109,7 @@ module.exports.ChangePassword = async (req, res, next) => {
             return res.status(400).json({ msg: "Incorrect Password, please try again."});
         }
         const NewPasswordHash = await bcrypt.hash(NewPassword, 12);
-        await User.findOneAndUpdate({ _id: res.CurrUser._id}, {Password: NewPasswordHash });
+        await User.findOneAndUpdate({ _id: req.CurrUser._id}, {Password: NewPasswordHash });
         res.json({ msg: "Password successfully updated!"})
     } catch (err) {
         console.error(err);
