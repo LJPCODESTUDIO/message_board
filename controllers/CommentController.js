@@ -50,8 +50,18 @@ module.exports.GetComments = async (req, res) => {
 // POST a new comment
 module.exports.CreateComment = async (req, res) => {
     try {
-        const FoundParent = (req.body.IsParentPost) ?
-        await Post.findById(req.params.Id) : await Comment.findById(req.params.Id);
+        const IsParentPost = req.body.IsParentPost === true ||
+            req.body.IsParentPost === 'true';
+
+        if (!res.CurrUser?._id) {
+            return res.status(401).json({
+                message: 'Commenter could not be identified'
+            });
+        }
+
+        const FoundParent = IsParentPost ?
+            await Post.findById(req.params.Id) :
+            await Comment.findById(req.params.Id);
 
         if (!FoundParent) {
             return res.status(404).json({
@@ -63,26 +73,40 @@ module.exports.CreateComment = async (req, res) => {
             Content: req.body.Content,
             Parent: req.params.Id,
             Poster: res.CurrUser._id,
-            IsParentPost: req.body.IsParentPost
+            IsParentPost: IsParentPost
         });
 
-        // Notify the original poster
-        if (
-            req.body.IsParentPost &&
-            FoundParent.Poster &&
-            !FoundParent.Poster.equals(res.CurrUser._id)
-        ) {
-            try {
-                await Notification.create({
-                    Recipient: FoundParent.Poster,
-                    Sender: res.CurrUser._id,
-                    Post: FoundParent._id,
-                    Message: `${res.CurrUser.Username || 'Anonymous'} commented on your post.`,
-                    IsRead: false
-                });
+        if (IsParentPost) {
+            const OriginalPost = await Post.findById(req.params.Id);
+
+            const RecipientId = OriginalPost?.Poster?._id ||
+                OriginalPost?.Poster;
+
+            const SenderId = res.CurrUser._id;
+
+            console.log('Post ID:', req.params.Id);
+            console.log('Original Post Creator:', RecipientId);
+            console.log('Comment Creator:', SenderId);
+
+            if (RecipientId && String(RecipientId) !== String(SenderId)) {
+                try {
+                    const NewNotification = await Notification.create({
+                        Recipient: RecipientId,
+                        Sender: SenderId,
+                        Post: OriginalPost._id,
+                        Message: 'Someone commented on your post.',
+                        IsRead: false,
+                        CreationDate: new Date()
+                    });
+
+                    console.log('Notification saved:', NewNotification);
+                }
+                catch (NotificationError) {
+                    console.error('Notification failed:', NotificationError);
+                }
             }
-            catch (NotificationError) {
-                console.error('Notification error:', NotificationError);
+            else {
+                console.log('Notification skipped: Own post or missing recipient.');
             }
         }
 
