@@ -151,7 +151,6 @@ module.exports.Profile = async (req, res) => {
     catch (Err) {
         console.error(Err);
         res.status(500).json({ message: Err.message });
-router.get("/account", AuthorizeAndBlock, Account);
     }
 }
 
