@@ -1,6 +1,7 @@
 const Mongoose = require('mongoose');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
+const User = require('../models/User');
 
 // Utility Methods
 function GetPostResponse(P) {
@@ -16,7 +17,8 @@ function GetPostResponse(P) {
           Role: P.Poster.Role
         },
         CreationDate: P.CreationDate,
-        LastEdited: P.LastEdited
+        LastEdited: P.LastEdited,
+        IsDeleted: P.IsDeleted
       }
 }
 
@@ -66,6 +68,9 @@ module.exports.GetUserPermissionLevel = async (req, res) => {
     const Id = req.params.Id;
     const FoundPost = await Post.findById(Id).populate('Poster');
     if (FoundPost) {
+      if (FoundPost.IsDeleted) {
+        return res.json({ Level: 0 });
+      }
       if (res.CurrUser._id.equals(FoundPost.Poster._id)) {
         return res.json({ Level: 2 });
       }
@@ -114,7 +119,9 @@ module.exports.UpdatePost = async (req, res) => {
     if (!PostToUpdate) {
       return res.status(404).json({ message: 'Post does not exist' });
     }
-
+    if (PostToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This post has been deleted' });
+    }
     if (!res.CurrUser._id.equals(PostToUpdate.Poster._id)) {
       return res.status(401).json({ message: 'Only the original poster can edit a post' });
     }
@@ -141,6 +148,9 @@ module.exports.AddLikeToPost = async (req, res) => {
     if (!PostToUpdate) {
       return res.status(404).json({ message: 'Post does not exist' });
     }
+    if (PostToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This post has been deleted' });
+    }
     if (LikedPosts.includes(Id)) {
       return res.status(400).json({ message: 'You have already liked this post', success: false });
     }
@@ -165,6 +175,9 @@ module.exports.RemoveLikeFromPost = async (req, res) => {
 
     if (!PostToUpdate) {
       return res.status(404).json({ message: 'Post does not exist' });
+    }
+    if (PostToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This post has been deleted' });
     }
     if (!LikedPosts.includes(Id)) {
       return res.status(400).json({ message: 'You have not liked this post', success: false });
@@ -195,6 +208,9 @@ module.exports.AddDislikeToPost = async (req, res) => {
     if (!PostToUpdate) {
       return res.status(404).json({ message: 'Post does not exist' });
     }
+    if (PostToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This post has been deleted' });
+    }
     if (DislikedPosts.includes(Id)) {
       return res.status(400).json({ message: 'You have already disliked this post', success: false });
     }
@@ -219,6 +235,9 @@ module.exports.RemoveDislikeFromPost = async (req, res) => {
 
     if (!PostToUpdate) {
       return res.status(404).json({ message: 'Post does not exist' });
+    }
+    if (PostToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This post has been deleted' });
     }
     if (!DislikedPosts.includes(Id)) {
       return res.status(400).json({ message: 'You have not disliked this post', success: false });
@@ -257,8 +276,16 @@ module.exports.DeletePost = async (req, res) => {
           return res.status(401).json({ message: 'You do not have permission to delete this post.' });
         }
 
-        Comment.DeleteComments(PostToDelete);
-        await Post.findByIdAndDelete(Id);
+        const AnonymousUser = await User.findOne({ Username: 'anonymous' });
+        await Post.findByIdAndUpdate(req.params.Id, {
+          Poster: AnonymousUser._id,
+          Title: "[ Deleted ]",
+          Content: "[ Deleted ]",
+          LastEdited: Date.now(),
+          IsDeleted: true
+        });
+        // Comment.DeleteComments(PostToDelete);
+        // await Post.findByIdAndDelete(Id);
 
         res.json({
             message: 'Post deleted successfully'

@@ -1,7 +1,7 @@
 const Comment = require('../models/Comment');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
-const Mongoose = require('mongoose');
+const User = require('../models/User');
 
 // Utility Methods
 function GetCommentResponse(C) {
@@ -18,7 +18,8 @@ function GetCommentResponse(C) {
         IsParentPost: C.IsParentPost,
         Parent: C.Parent,
         CreationDate: C.CreationDate,
-        LastEdited: C.LastEdited
+        LastEdited: C.LastEdited,
+        IsDeleted: C.IsDeleted
     }
 }
 
@@ -139,8 +140,15 @@ module.exports.DeleteComment = async (req, res) => {
                 message: 'You do not have permission to delete this comment.'
             });
         }
-        
-        await Comment.DeleteComments(CommentToDelete);
+
+        const AnonymousUser = await User.findOne({ Username: 'anonymous' });
+        await Comment.findByIdAndUpdate(req.params.Id, {
+          Poster: AnonymousUser._id,
+          Content: "[ Deleted ]",
+          LastEdited: Date.now(),
+          IsDeleted: true
+        });
+        //await Comment.DeleteComments(CommentToDelete);
 
         res.json({
             message: 'Comment deleted successfully.'
@@ -196,6 +204,9 @@ module.exports.AddLikeToComment = async (req, res) => {
     if (!CommentToUpdate) {
       return res.status(404).json({ message: 'Comment does not exist' });
     }
+    if (CommentToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This comment has been deleted' });
+    }
     if (LikedComments.includes(Id)) {
       return res.status(400).json({ message: 'You have already liked this comment', success: false });
     }
@@ -219,6 +230,9 @@ module.exports.RemoveLikeFromComment = async (req, res) => {
 
     if (!CommentToUpdate) {
       return res.status(404).json({ message: 'Comment does not exist' });
+    }
+    if (CommentToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This comment has been deleted' });
     }
     if (!LikedComments.includes(Id)) {
       return res.status(400).json({ message: 'You have not liked this comment', success: false });
@@ -248,6 +262,9 @@ module.exports.AddDislikeToComment = async (req, res) => {
     if (!CommentToUpdate) {
       return res.status(404).json({ message: 'Post does not exist' });
     }
+    if (CommentToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This comment has been deleted' });
+    }
     if (DislikedComments.includes(Id)) {
       return res.status(400).json({ message: 'You have already disliked this comment', success: false });
     }
@@ -271,6 +288,9 @@ module.exports.RemoveDislikeFromComment = async (req, res) => {
 
     if (!CommentToUpdate) {
       return res.status(404).json({ message: 'Comment does not exist' });
+    }
+    if (CommentToUpdate.IsDeleted) {
+      return res.status(403).json({ message: 'This comment has been deleted' });
     }
     if (!DislikedComments.includes(Id)) {
       return res.status(400).json({ message: 'You have not disliked this comment', success: false });
@@ -300,6 +320,9 @@ module.exports.GetUserPermissionLevel = async (req, res) => {
     const Id = req.params.Id;
     const FoundPost = await Comment.findById(Id).populate('Poster');
     if (FoundPost) {
+      if (FoundPost.IsDeleted) {
+        return res.json({ Level: 0 });
+      }
       if (res.CurrUser._id.equals(FoundPost.Poster._id)) {
         return res.json({ Level: 2 });
       }

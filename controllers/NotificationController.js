@@ -2,14 +2,15 @@ const Notification = require('../models/Notification');
 
 async function GetNotifications(req, res) {
   try {
-    console.log('Current User:', res.CurrUser._id);
+    // console.log('Current User:', res.CurrUser._id);
 
     const Notifications = await Notification.find({
       Recipient: res.CurrUser._id
     }).sort({ CreationDate: -1 });
 
-    console.log('Total Notifications:', await Notification.countDocuments());
-    console.log('User Notifications:', Notifications.length);
+    // commenting these out to avoid console spam
+    // console.log('Total Notifications:', await Notification.countDocuments());
+    // console.log('User Notifications:', Notifications.length);
 
     res.status(200).json(Notifications);
   }

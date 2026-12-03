@@ -133,15 +133,24 @@ function Comment({ Data, OnDelete, OnEdit, OnLike, OnDislike, LikedComment, Disl
     }
 
     return (
-        <div className="comment-card">
-
+        <div className={`comment-card ${Data.IsDeleted && 'deleted'}`}>
             <Link to={`/profile/${Data.Poster._id}`}>
                 <h3>{Data.Poster.Username} {Data.Poster.Username === 'admin' && (<span className="user-tag">Admin</span>)}</h3>
             </Link>
 
             <p>{Data.Content}</p>
-            <button onClick={OnLike}>{Data.Likes} - {LikedComment ? 'Unlike' : 'Like'}</button>
-            <button onClick={OnDislike}>{Data.Dislikes} - {DislikedComment ? 'Undislike' : 'Dislike'}</button>
+            {Data.IsDeleted ? (
+                <>
+                <button disabled onClick={OnLike}>{Data.Likes} - {LikedComment ? 'Unlike' : 'Like'}</button>
+                <button disabled onClick={OnDislike}>{Data.Dislikes} - {DislikedComment ? 'Undislike' : 'Dislike'}</button>
+                </>
+            ) : (
+                <>
+                <button onClick={OnLike}>{Data.Likes} - {LikedComment ? 'Unlike' : 'Like'}</button>
+                <button onClick={OnDislike}>{Data.Dislikes} - {DislikedComment ? 'Undislike' : 'Dislike'}</button>
+                </>
+            )}
+            
 
             {(PermissionLevel > 0) && (
                 <button

@@ -92,6 +92,7 @@ function Home({ ShowNotification }) {
           OnDislike={() => HandleDislikePost(P._id)}
           LikedPost={LikedPosts.includes(P._id)}
           DislikedPost={DislikedPosts.includes(P._id)}
+          IsDeleted={P.IsDeleted}
         />
       ))}
     </div>

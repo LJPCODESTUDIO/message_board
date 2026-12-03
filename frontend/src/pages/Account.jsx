@@ -11,7 +11,6 @@ useEffect(() => {
         try{
             const ProfileResponse = await axios.get("/api/account", { withCredentials: true});
             SetUser(ProfileResponse.data.user)
-
          
         } catch (err) {
             SetError( err.response?.data?.message || "Could not load profile");

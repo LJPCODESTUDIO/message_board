@@ -15,7 +15,11 @@ const CommentSchema = new Mongoose.Schema({
     ref: (this.IsParentPost ? 'Post' : 'Comment')
   },
   CreationDate: { type: Date, default: Date.now() },
-  LastEdited: { type: Date, default: Date.now() }
+  LastEdited: { type: Date, default: Date.now() },
+  IsDeleted: {
+    type: Boolean,
+    default: false
+  }
 });
 
 CommentSchema.statics.DeleteComments = async function(Parent) {

@@ -11,7 +11,11 @@ const Post = Mongoose.model('Post', {
     ref: 'User'
   },
   CreationDate: { type: Date, default: Date.now() },
-  LastEdited: { type: Date, default: Date.now() }
+  LastEdited: { type: Date, default: Date.now() },
+  IsDeleted: {
+    type: Boolean,
+    default: false
+  }
 });
 
 module.exports = Post;

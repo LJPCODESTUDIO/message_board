@@ -129,7 +129,8 @@ function PostDetail({ ShowNotification }) {
     }
     try {
       await axios.delete(`/api/delete/comment/${Id}`, { withCredentials: true });
-      SetComments(PreviousComments => PreviousComments.filter(C => C._id !== Id));
+      //SetComments(PreviousComments => PreviousComments.filter(C => C._id !== Id));
+      FetchComments();
       ShowNotification('Comment deleted successfully');
     }
     catch (Err) {
@@ -211,7 +212,7 @@ function PostDetail({ ShowNotification }) {
   return (
     <div>
       <button onClick={() => Navigate('/')}>Back to Home</button>
-      <div className="post-detail">
+      <div className={`post-detail ${PostData.IsDeleted && 'deleted'}`}>
         <Link to={`/profile/${PostData.Poster._id}`}>
           <h3>{PostData.Poster.Username} {PostData.Poster.Username === 'admin' && (<span className="user-tag">Admin</span>)}</h3>
         </Link>
@@ -223,8 +224,17 @@ function PostDetail({ ShowNotification }) {
         <p>{PostData.Content}</p>
         <TextToSpeech Text={`${PostData.Title}. ${PostData.Content}`} />
 
-        <button onClick={HandleLikePost}>{PostData.Likes} - {LikedPost ? 'Unlike' : 'Like'}</button>
-        <button onClick={HandleDislikePost}>{PostData.Dislikes} - {DislikedPost ? 'Undislike' : 'Dislike'}</button>
+        {PostData.IsDeleted ? (
+          <>
+          <button disabled onClick={HandleLikePost}>{PostData.Likes} - {LikedPost ? 'Unlike' : 'Like'}</button>
+          <button disabled onClick={HandleDislikePost}>{PostData.Dislikes} - {DislikedPost ? 'Undislike' : 'Dislike'}</button>
+          </>
+        ) : (
+          <>
+          <button onClick={HandleLikePost}>{PostData.Likes} - {LikedPost ? 'Unlike' : 'Like'}</button>
+          <button onClick={HandleDislikePost}>{PostData.Dislikes} - {DislikedPost ? 'Undislike' : 'Dislike'}</button>
+          </>
+        )}
       </div>
 
       <div className="comments-section">
