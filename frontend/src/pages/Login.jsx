@@ -72,7 +72,7 @@ function Login({ ShowNotification }) {
             
             <p>Continue without an account</p> 
             <Link to="/" className="btn">Anonymous
-            </Link>button here is temporary and to be edited
+            </Link>
         </div>
     )
 }
